@@ -1,13 +1,14 @@
 package com.cosmichindi.studio
 
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,8 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,8 +31,12 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 private val Bg = Color(0xFF080B18)
-private val Panel = Color(0xFF19213A)
+private val Panel = Color(0xFF141B30)
+private val PanelLight = Color(0xFF1C2742)
 private val Cyan = Color(0xFF55DDF5)
+private val Purple = Color(0xFF9B75FF)
+private val White = Color(0xFFF4F7FF)
+private val Muted = Color(0xFF9AA8C4)
 
 private const val API_URL =
     "https://cosmichindiapi.sony2000enterprises.workers.dev/"
@@ -37,418 +44,558 @@ private const val API_URL =
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { CosmicApp() }
+        window.statusBarColor = android.graphics.Color.rgb(8, 11, 24)
+        window.navigationBarColor = android.graphics.Color.rgb(8, 11, 24)
+        setContent {
+            CosmicTheme {
+                CosmicApp()
+            }
+        }
     }
 }
 
 @Composable
+fun CosmicTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Cyan,
+            secondary = Purple,
+            background = Bg,
+            surface = Panel,
+            onPrimary = Bg,
+            onBackground = White,
+            onSurface = White
+        ),
+        content = content
+    )
+}
+
+@Composable
 fun CosmicApp() {
-    var page by remember { mutableStateOf("Home") }
-    var mode by remember { mutableStateOf("Cosmic Hindi") }
-    var topic by remember { mutableStateOf("") }
-    var videoType by remember { mutableStateOf("Shorts") }
-    var language by remember { mutableStateOf("Hindi") }
-    var message by remember { mutableStateOf("") }
-    var script by remember { mutableStateOf("") }
-    var isGenerating by remember { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf("Home") }
+    var mode by rememberSaveable { mutableStateOf("cosmic") }
+    var topic by rememberSaveable { mutableStateOf("") }
+    var videoType by rememberSaveable { mutableStateOf("Shorts") }
+    var language by rememberSaveable { mutableStateOf("Hindi") }
+    var message by rememberSaveable { mutableStateOf("") }
+    var script by rememberSaveable { mutableStateOf("") }
+    var isGenerating by rememberSaveable { mutableStateOf(false) }
 
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        background = Bg,
-        surface = Panel,
-        primary = Cyan
-    )) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0xFF0B1022),
+                        Bg,
+                        Color(0xFF10152B)
+                    )
+                )
+            )
+    ) {
         Column(
-            Modifier.fillMaxSize()
-                .background(Bg)
+            modifier = Modifier
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(18.dp)
+                .padding(horizontal = 18.dp, vertical = 16.dp)
         ) {
-            Text(
-                "✦ COSMIC HINDI",
-                fontSize = 25.sp,
-                fontWeight = FontWeight.Black,
-                color = Cyan
-            )
-            Text(
-                "AI POWERED VIDEO STUDIO",
-                fontSize = 11.sp,
-                color = Color.LightGray
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        "✦ COSMIC HINDI STUDIO",
+                        color = Cyan,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.2.sp
+                    )
+                    Text(
+                        "AI CREATOR WORKSPACE",
+                        color = Muted,
+                        fontSize = 10.sp,
+                        letterSpacing = 2.sp
+                    )
+                }
+                Surface(
+                    color = Color(0xFF183044),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, Cyan.copy(alpha = 0.45f))
+                ) {
+                    Text(
+                        "● AI POWERED",
+                        color = Cyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(26.dp))
 
             if (page == "Home") {
                 Text(
-                    "नमस्ते Creator! 🚀",
-                    fontSize = 25.sp,
-                    color = Color.White,
+                    "Create something",
+                    color = White,
+                    fontSize = 29.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "आपका अगला वीडियो यहाँ से शुरू होगा।",
-                    color = Color.LightGray
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                listOf(
-                    "✍️  AI Script Writer",
-                    "🖼️  Thumbnail Studio",
-                    "🎙️  Voice-over Studio",
-                    "🎬  Video Projects",
-                    "▶️  YouTube Upload"
-                ).forEach { item ->
-                    Card(
-                        Modifier.fillMaxWidth()
-                            .padding(vertical = 6.dp)
-                            .clickable {
-                                page = item.substringAfter("  ")
-                                message = ""
-                            },
-                        colors = CardDefaults.cardColors(
-                            containerColor = Panel
-                        ),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text(
-                            item,
-                            Modifier.padding(18.dp),
-                            fontSize = 17.sp,
-                            color = Color.White
-                        )
-                    }
-                }
-
-            } else if (page == "AI Script Writer") {
-
-                Text(
-                    "AI SCRIPT WRITER ✍️",
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Cyan
-                )
-                Text(
-                    "अपनी अगली वीडियो स्क्रिप्ट तैयार करें।",
-                    color = Color.LightGray
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                Text(
-                    "1. अपना Mode चुनें",
-                    color = Color.White,
+                    "extraordinary.",
+                    color = Cyan,
+                    fontSize = 29.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
+                Text(
+                    "Your ideas. Your creativity. Powered by AI.",
+                    color = Muted,
+                    fontSize = 14.sp
+                )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ModeButton("🚀 Cosmic Hindi", mode == "Cosmic Hindi") {
-                        mode = "Cosmic Hindi"
-                        message = ""
-                        script = ""
+                Spacer(Modifier.height(24.dp))
+
+                FeatureCard(
+                    icon = "✍️",
+                    title = "AI Script Writer",
+                    description = "Create engaging scripts for Shorts and long videos",
+                    accent = Cyan,
+                    onClick = { page = "AI Script Writer" }
+                )
+                FeatureCard(
+                    icon = "🖼️",
+                    title = "Thumbnail Studio",
+                    description = "Design eye-catching video thumbnails",
+                    accent = Purple,
+                    onClick = { page = "Thumbnail Studio" }
+                )
+                FeatureCard(
+                    icon = "🎙️",
+                    title = "Voice-over Studio",
+                    description = "Create voice-overs for your videos",
+                    accent = Cyan,
+                    onClick = { page = "Voice-over Studio" }
+                )
+                FeatureCard(
+                    icon = "🎬",
+                    title = "Video Projects",
+                    description = "Manage and create video projects",
+                    accent = Purple,
+                    onClick = { page = "Video Projects" }
+                )
+                FeatureCard(
+                    icon = "▶️",
+                    title = "YouTube Upload",
+                    description = "Prepare your videos for publishing",
+                    accent = Cyan,
+                    onClick = { page = "YouTube Upload" }
+                )
+            } else if (page == "AI Script Writer") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { page = "Home" }) {
+                        Text("‹  HOME", color = Cyan, fontWeight = FontWeight.Bold)
                     }
-                    ModeButton("🎬 Creator", mode == "Creator") {
-                        mode = "Creator"
-                        message = ""
-                        script = ""
-                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "AI SCRIPT WRITER",
+                        color = White,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
                 }
 
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(12.dp))
 
                 Text(
-                    "2. वीडियो का Topic लिखें",
-                    color = Color.White,
+                    "What are we creating today?",
+                    color = White,
+                    fontSize = 23.sp,
                     fontWeight = FontWeight.Bold
                 )
+                Text(
+                    "Choose your creative mode and enter a topic.",
+                    color = Muted,
+                    fontSize = 13.sp
+                )
+
+                Spacer(Modifier.height(20.dp))
+
+                Text("SELECT MODE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(9.dp))
+
+                Row(Modifier.fillMaxWidth()) {
+                    ModeCard(
+                        title = "🌌 Cosmic Hindi",
+                        subtitle = "Space, science & universe",
+                        selected = mode == "cosmic",
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            mode = "cosmic"
+                            message = ""
+                        }
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    ModeCard(
+                        title = "🎥 Creator Mode",
+                        subtitle = "Any topic or niche",
+                        selected = mode == "creator",
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            mode = "creator"
+                            message = ""
+                        }
+                    )
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                Text("YOUR VIDEO TOPIC", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
 
                 OutlinedTextField(
                     value = topic,
-                    onValueChange = {
-                        topic = it
-                        message = ""
-                    },
+                    onValueChange = { topic = it },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = {
-                        Text("जैसे: Black Hole कैसे बनता है?")
+                        Text("e.g. How are black holes formed?", color = Muted)
                     },
-                    minLines = 3,
-                    shape = RoundedCornerShape(12.dp),
+                    minLines = 2,
+                    maxLines = 4,
+                    shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
                         focusedBorderColor = Cyan,
-                        unfocusedBorderColor = Color.Gray,
+                        unfocusedBorderColor = Color(0xFF34415F),
+                        focusedTextColor = White,
+                        unfocusedTextColor = White,
                         cursorColor = Cyan
                     )
                 )
 
                 Spacer(Modifier.height(18.dp))
 
-                Text(
-                    "3. वीडियो का प्रकार",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("VIDEO FORMAT", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ModeButton("Shorts", videoType == "Shorts") {
-                        videoType = "Shorts"
-                    }
-                    ModeButton("Long Video", videoType == "Long Video") {
-                        videoType = "Long Video"
-                    }
+                Row(Modifier.fillMaxWidth()) {
+                    ChoiceButton(
+                        text = "Shorts",
+                        selected = videoType == "Shorts",
+                        modifier = Modifier.weight(1f),
+                        onClick = { videoType = "Shorts" }
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    ChoiceButton(
+                        text = "Long Video",
+                        selected = videoType == "Long Video",
+                        modifier = Modifier.weight(1f),
+                        onClick = { videoType = "Long Video" }
+                    )
                 }
 
                 Spacer(Modifier.height(18.dp))
 
-                Text(
-                    "4. Script की भाषा",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("SCRIPT LANGUAGE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ModeButton("Hindi", language == "Hindi") {
-                        language = "Hindi"
-                    }
-                    ModeButton("English", language == "English") {
-                        language = "English"
-                    }
+                Row(Modifier.fillMaxWidth()) {
+                    ChoiceButton(
+                        text = "Hindi",
+                        selected = language == "Hindi",
+                        modifier = Modifier.weight(1f),
+                        onClick = { language = "Hindi" }
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    ChoiceButton(
+                        text = "English",
+                        selected = language == "English",
+                        modifier = Modifier.weight(1f),
+                        onClick = { language = "English" }
+                    )
                 }
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(22.dp))
 
                 Button(
                     onClick = {
                         if (topic.isBlank()) {
-                            message = "पहले वीडियो का Topic लिखिए।"
+                            message = "Please enter a video topic first."
                         } else if (!isGenerating) {
                             isGenerating = true
+                            message = "Creating your script..."
                             script = ""
-                            message = "AI Script तैयार कर रहा है... कृपया इंतजार करें।"
-
-                            val selectedMode =
-                                if (mode == "Cosmic Hindi") "cosmic" else "creator"
 
                             val requestBody = JSONObject().apply {
-                                put("mode", selectedMode)
+                                put("mode", mode)
                                 put("topic", topic)
                                 put("videoType", videoType)
                                 put("language", language)
                             }
 
                             thread {
-                                var resultScript = ""
-                                var errorMessage = ""
-
+                                var connection: HttpURLConnection? = null
                                 try {
-                                    val connection =
-                                        URL(API_URL).openConnection()
-                                            as HttpURLConnection
-
-                                    connection.requestMethod = "POST"
-                                    connection.connectTimeout = 20000
-                                    connection.readTimeout = 120000
-                                    connection.doOutput = true
-                                    connection.setRequestProperty(
-                                        "Content-Type",
-                                        "application/json"
-                                    )
-
-                                    connection.outputStream.use {
-                                        it.write(
-                                            requestBody.toString().toByteArray(
-                                                Charsets.UTF_8
-                                            )
-                                        )
+                                    connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
+                                        requestMethod = "POST"
+                                        connectTimeout = 20000
+                                        readTimeout = 120000
+                                        doOutput = true
+                                        setRequestProperty("Content-Type", "application/json")
                                     }
 
-                                    val status = connection.responseCode
-                                    val response = (
-                                        if (status in 200..299)
-                                            connection.inputStream
-                                        else
-                                            connection.errorStream
-                                    ).bufferedReader().use { it.readText() }
+                                    connection.outputStream.use {
+                                        it.write(requestBody.toString().toByteArray(Charsets.UTF_8))
+                                    }
 
-                                    val json = JSONObject(response)
+                                    val code = connection.responseCode
+                                    val stream = if (code in 200..299) {
+                                        connection.inputStream
+                                    } else {
+                                        connection.errorStream
+                                    }
 
-                                    if (status in 200..299 &&
-                                        json.optBoolean("success", false)
-                                    ) {
-                                        resultScript = json.optString(
+                                    val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                    val json = JSONObject(responseText)
+
+                                    if (code in 200..299) {
+                                        val generated = json.optString(
                                             "script",
                                             json.optString("text", "")
                                         )
+                                        if (generated.isNotBlank()) {
+                                            Handler(Looper.getMainLooper()).post {
+                                                script = generated
+                                                message = "Your script is ready!"
+                                                isGenerating = false
+                                            }
+                                        } else {
+                                            throw Exception("The AI returned an empty script.")
+                                        }
                                     } else {
-                                        errorMessage = json.optString(
+                                        val error = json.optString(
                                             "details",
-                                            json.optString(
-                                                "error",
-                                                "Script Generate नहीं हुई।"
-                                            )
+                                            json.optString("error", "Request failed. Please try again.")
                                         )
+                                        throw Exception(error)
                                     }
-
-                                    connection.disconnect()
-
                                 } catch (e: Exception) {
-                                    errorMessage =
-                                        "Connection Error: ${e.message}"
-                                }
-
-                                Handler(Looper.getMainLooper()).post {
-                                    isGenerating = false
-
-                                    if (resultScript.isNotBlank()) {
-                                        script = resultScript
-                                        message = "आपकी Script तैयार है! 🚀"
-                                    } else {
-                                        message = errorMessage
+                                    Handler(Looper.getMainLooper()).post {
+                                        message = e.message ?: "Something went wrong. Please try again."
+                                        isGenerating = false
                                     }
+                                } finally {
+                                    connection?.disconnect()
                                 }
                             }
                         }
                     },
                     enabled = !isGenerating,
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Cyan
-                    ),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        if (isGenerating) "Generating..." else "✦ Generate Script",
-                        color = Bg,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp
+                        containerColor = Cyan,
+                        contentColor = Bg,
+                        disabledContainerColor = Cyan.copy(alpha = 0.4f)
                     )
-                }
-
-                if (message.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
-                    Text(message, color = Cyan)
-                }
-
-                if (script.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
-
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = Panel
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(
-                                "आपकी AI Script",
-                                color = Cyan,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
-                            )
-
-                            Spacer(Modifier.height(12.dp))
-
-                            Text(
-                                script,
-                                color = Color.White,
-                                fontSize = 15.sp
-                            )
-
-                            Spacer(Modifier.height(16.dp))
-
-                            Button(
-                                onClick = {
-                                    val clipboard =
-                                        context.getSystemService(
-                                            Context.CLIPBOARD_SERVICE
-                                        ) as ClipboardManager
-
-                                    clipboard.setPrimaryClip(
-                                        ClipData.newPlainText(
-                                            "Cosmic Hindi Script",
-                                            script
-                                        )
-                                    )
-                                    message = "Script Copy हो गई! ✅"
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Cyan
-                                )
-                            ) {
-                                Text(
-                                    "📋 Copy Script",
-                                    color = Bg,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
+                ) {
+                    if (isGenerating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = Bg,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text("GENERATING...")
+                    } else {
+                        Text("✦  GENERATE SCRIPT", fontWeight = FontWeight.ExtraBold)
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
-
-                TextButton(onClick = { page = "Home" }) {
-                    Text("← वापस Home", color = Cyan)
+                if (message.isNotBlank()) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(message, color = if (script.isNotBlank()) Cyan else Muted, fontSize = 13.sp)
                 }
 
+                if (script.isNotBlank()) {
+                    Spacer(Modifier.height(18.dp))
+                    Surface(
+                        color = Panel,
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, Purple.copy(alpha = 0.5f))
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    "GENERATED SCRIPT",
+                                    color = Cyan,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                TextButton(
+                                    onClick = {
+                                        val clipboard = context.getSystemService(
+                                            Context.CLIPBOARD_SERVICE
+                                        ) as ClipboardManager
+                                        clipboard.setPrimaryClip(
+                                            ClipData.newPlainText("Generated Script", script)
+                                        )
+                                        message = "Script copied to clipboard!"
+                                    }
+                                ) {
+                                    Text("COPY SCRIPT", color = Cyan, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            HorizontalDivider(color = Color(0xFF34415F))
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                script,
+                                color = White,
+                                fontSize = 14.sp,
+                                lineHeight = 23.sp
+                            )
+                        }
+                    }
+                }
             } else {
-                Text(
-                    page,
-                    fontSize = 24.sp,
-                    color = Cyan,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(15.dp))
-                Text(
-                    "यह सुविधा अगले चरण में जोड़ी जाएगी।",
-                    color = Color.White,
-                    fontSize = 16.sp
-                )
-                Spacer(Modifier.height(20.dp))
-                Button(onClick = { page = "Home" }) {
-                    Text("← वापस Home")
+                TextButton(onClick = { page = "Home" }) {
+                    Text("‹  BACK TO HOME", color = Cyan, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(18.dp))
+                Text(page, color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    color = Panel,
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, Purple.copy(alpha = 0.4f))
+                ) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text("Coming Soon", color = Cyan, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "This studio feature will be added in a future update.",
+                            color = Muted,
+                            fontSize = 14.sp
+                        )
+                    }
                 }
             }
 
-            Spacer(Modifier.height(25.dp))
+            Spacer(Modifier.height(30.dp))
+            HorizontalDivider(color = Color(0xFF26314A))
+            Spacer(Modifier.height(12.dp))
             Text(
-                "COSMIC HINDI • EXPLORE THE UNIVERSE",
-                color = Color.Gray,
-                fontSize = 10.sp
+                "COSMIC HINDI STUDIO  •  CREATE BEYOND LIMITS",
+                color = Muted,
+                fontSize = 9.sp,
+                letterSpacing = 1.sp,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
-fun ModeButton(
-    label: String,
-    selected: Boolean,
+fun FeatureCard(
+    icon: String,
+    title: String,
+    description: String,
+    accent: Color,
     onClick: () -> Unit
 ) {
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) Cyan else Panel
-        ),
-        shape = RoundedCornerShape(10.dp),
-        contentPadding = PaddingValues(
-            horizontal = 13.dp,
-            vertical = 10.dp
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clickable { onClick() },
+        color = Panel,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f))
+    ) {
+        Row(
+            modifier = Modifier.padding(17.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                color = accent.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text(icon, fontSize = 25.sp, modifier = Modifier.padding(12.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text(description, color = Muted, fontSize = 12.sp)
+            }
+            Text("›", color = accent, fontSize = 28.sp)
+        }
+    }
+}
+
+@Composable
+fun ModeCard(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .heightIn(min = 104.dp)
+            .clickable { onClick() },
+        color = if (selected) Color(0xFF173347) else Panel,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(
+            1.dp,
+            if (selected) Cyan else Color(0xFF34415F)
         )
     ) {
-        Text(
-            label,
-            color = if (selected) Bg else Color.White,
-            fontWeight = FontWeight.Bold
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.Center) {
+            Text(title, color = if (selected) Cyan else White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(7.dp))
+            Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+        }
+    }
+}
+
+@Composable
+fun ChoiceButton(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .height(46.dp)
+            .clickable { onClick() },
+        color = if (selected) Color(0xFF173347) else Panel,
+        shape = RoundedCornerShape(13.dp),
+        border = BorderStroke(
+            1.dp,
+            if (selected) Cyan else Color(0xFF34415F)
         )
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text,
+                color = if (selected) Cyan else White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
+            )
+        }
     }
 }
