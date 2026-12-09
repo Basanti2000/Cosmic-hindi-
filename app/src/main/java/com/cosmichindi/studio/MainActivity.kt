@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
@@ -80,6 +81,15 @@ fun CosmicApp() {
     var message by rememberSaveable { mutableStateOf("") }
     var script by rememberSaveable { mutableStateOf("") }
     var isGenerating by rememberSaveable { mutableStateOf(false) }
+
+    // Thumbnail Studio settings
+    var thumbMode by rememberSaveable { mutableStateOf("Cosmic Hindi") }
+    var thumbPrompt by rememberSaveable { mutableStateOf("") }
+    var thumbText by rememberSaveable { mutableStateOf("") }
+    var thumbChannelName by rememberSaveable { mutableStateOf("") }
+    var thumbRatio by rememberSaveable { mutableStateOf("16:9") }
+    var thumbStyle by rememberSaveable { mutableStateOf("Cinematic") }
+    var thumbMessage by rememberSaveable { mutableStateOf("") }
 
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -466,6 +476,174 @@ fun CosmicApp() {
                             )
                         }
                     }
+                }
+            } else if (page == "Thumbnail Studio") {
+                TextButton(onClick = { page = "Home" }) {
+                    Text("‹  BACK TO HOME", color = Cyan, fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Text("✦ THUMBNAIL STUDIO", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("Create eye-catching YouTube thumbnails with AI.", color = Muted, fontSize = 13.sp)
+
+                Spacer(Modifier.height(20.dp))
+                Text("SELECT CREATION MODE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(9.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    ModeCard(
+                        title = "🌌 Cosmic Hindi",
+                        subtitle = "Our channel branding",
+                        selected = thumbMode == "Cosmic Hindi",
+                        modifier = Modifier.weight(1f),
+                        onClick = { thumbMode = "Cosmic Hindi"; thumbMessage = "" }
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    ModeCard(
+                        title = "🎥 Creator Mode",
+                        subtitle = "Your own channel",
+                        selected = thumbMode == "Creator Mode",
+                        modifier = Modifier.weight(1f),
+                        onClick = { thumbMode = "Creator Mode"; thumbMessage = "" }
+                    )
+                }
+
+                Spacer(Modifier.height(20.dp))
+                Text("THUMBNAIL SIZE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    ChoiceButton(
+                        text = "16:9  •  1280 × 720",
+                        selected = thumbRatio == "16:9",
+                        modifier = Modifier.weight(1f),
+                        onClick = { thumbRatio = "16:9" }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    ChoiceButton(
+                        text = "9:16  •  1080 × 1920",
+                        selected = thumbRatio == "9:16",
+                        modifier = Modifier.weight(1f),
+                        onClick = { thumbRatio = "9:16" }
+                    )
+                }
+
+                Spacer(Modifier.height(20.dp))
+                Text("DESCRIBE YOUR THUMBNAIL", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = thumbPrompt,
+                    onValueChange = { thumbPrompt = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Describe the image you want...", color = Muted) },
+                    minLines = 3,
+                    maxLines = 5,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Cyan,
+                        unfocusedBorderColor = Color(0xFF34415F),
+                        focusedTextColor = White,
+                        unfocusedTextColor = White,
+                        cursorColor = Cyan
+                    )
+                )
+
+                Spacer(Modifier.height(18.dp))
+                Text("THUMBNAIL TEXT", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = thumbText,
+                    onValueChange = { thumbText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Enter the main title on image...", color = Muted) },
+                    minLines = 1,
+                    maxLines = 2,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Cyan,
+                        unfocusedBorderColor = Color(0xFF34415F),
+                        focusedTextColor = White,
+                        unfocusedTextColor = White,
+                        cursorColor = Cyan
+                    )
+                )
+
+                Spacer(Modifier.height(18.dp))
+                if (thumbMode == "Cosmic Hindi") {
+                    Text("CHANNEL BRANDING", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Surface(
+                        color = Panel,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, Cyan.copy(alpha = 0.5f))
+                    ) {
+                        Text(
+                            "✦  COSMIC HINDI  •  Automatically included",
+                            color = Cyan,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(15.dp)
+                        )
+                    }
+                } else {
+                    Text("YOUR CHANNEL NAME (OPTIONAL)", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = thumbChannelName,
+                        onValueChange = { thumbChannelName = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Enter your channel name...", color = Muted) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Cyan,
+                            unfocusedBorderColor = Color(0xFF34415F),
+                            focusedTextColor = White,
+                            unfocusedTextColor = White,
+                            cursorColor = Cyan
+                        )
+                    )
+                    Text("Leave empty if you don't want channel branding.", color = Muted, fontSize = 11.sp)
+                }
+
+                Spacer(Modifier.height(20.dp))
+                Text("VISUAL STYLE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    listOf("Cinematic", "Futuristic", "Minimal").forEach { style ->
+                        ChoiceButton(
+                            text = style,
+                            selected = thumbStyle == style,
+                            modifier = Modifier.weight(1f),
+                            onClick = { thumbStyle = style }
+                        )
+                        if (style != "Minimal") Spacer(Modifier.width(6.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(22.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            thumbMessage = if (thumbPrompt.isBlank()) {
+                                "Please describe your thumbnail first."
+                            } else {
+                                "Your design settings are ready. AI image generation will be connected in the next step."
+                            }
+                        },
+                    color = Cyan,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        "✦  GENERATE THUMBNAIL",
+                        color = Bg,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(17.dp)
+                    )
+                }
+
+                if (thumbMessage.isNotBlank()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(thumbMessage, color = Cyan, fontSize = 13.sp)
                 }
             } else {
                 TextButton(onClick = { page = "Home" }) {
