@@ -3,6 +3,16 @@ package com.cosmichindi.studio
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.ContentValues
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -90,6 +100,8 @@ fun CosmicApp() {
     var thumbRatio by rememberSaveable { mutableStateOf("16:9") }
     var thumbStyle by rememberSaveable { mutableStateOf("Cinematic") }
     var thumbMessage by rememberSaveable { mutableStateOf("") }
+    var thumbBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var isThumbGenerating by rememberSaveable { mutableStateOf(false) }
 
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -619,26 +631,180 @@ fun CosmicApp() {
                 }
 
                 Spacer(Modifier.height(22.dp))
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            thumbMessage = if (thumbPrompt.isBlank()) {
-                                "Please describe your thumbnail first."
-                            } else {
-                                "Your design settings are ready. AI image generation will be connected in the next step."
+
+                Button(
+                    onClick = {
+                        if (thumbPrompt.isBlank()) {
+                            thumbMessage = "Please describe your thumbnail first."
+                        } else if (!isThumbGenerating) {
+                            isThumbGenerating = true
+                            thumbMessage = "AI is creating your thumbnail..."
+
+                            val imagePrompt = buildString {
+                                append(thumbPrompt)
+                                append(". Style: ")
+                                append(thumbStyle)
+                                append(". YouTube thumbnail, high quality, professional composition.")
+                                if (thumbText.isNotBlank()) {
+                                    append(" Main title concept: ")
+                                    append(thumbText)
+                                }
+                                if (thumbMode == "Cosmic Hindi") {
+                                    append(". Include COSMIC HINDI channel branding.")
+                                } else if (thumbChannelName.isNotBlank()) {
+                                    append(". Channel branding: ")
+                                    append(thumbChannelName)
+                                }
+                            }
+
+                            thread {
+                                var connection: HttpURLConnection? = null
+                                try {
+                                    connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
+                                        requestMethod = "POST"
+                                        connectTimeout = 20000
+                                        readTimeout = 120000
+                                        doOutput = true
+                                        setRequestProperty("Content-Type", "application/json")
+                                    }
+
+                                    val request = JSONObject()
+                                        .put("action", "generateThumbnail")
+                                        .put("prompt", imagePrompt)
+                                        .put("imagePrompt", imagePrompt)
+                                        .put("mode", if (thumbMode == "Cosmic Hindi") "cosmic" else "creator")
+                                        .put("channelName", thumbChannelName)
+                                        .put("aspectRatio", thumbRatio)
+                                        .put("title", thumbText)
+
+                                    connection.outputStream.use {
+                                        it.write(request.toString().toByteArray(Charsets.UTF_8))
+                                    }
+
+                                    val code = connection.responseCode
+                                    val stream = if (code in 200..299) {
+                                        connection.inputStream
+                                    } else {
+                                        connection.errorStream
+                                    }
+
+                                    val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                    val json = JSONObject(responseText)
+
+                                    if (code !in 200..299 || !json.optBoolean("success", false)) {
+                                        throw Exception(json.optString("error", "Thumbnail generation failed."))
+                                    }
+
+                                    val encoded = json.optString("image", "")
+                                        .substringAfter("base64,", json.optString("image", ""))
+
+                                    if (encoded.isBlank()) {
+                                        throw Exception("AI returned an empty image.")
+                                    }
+
+                                    val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                        ?: throw Exception("Could not read the generated image.")
+
+                                    Handler(Looper.getMainLooper()).post {
+                                        thumbBitmap = bitmap
+                                        thumbMessage = "Your thumbnail is ready!"
+                                        isThumbGenerating = false
+                                    }
+                                } catch (e: Exception) {
+                                    Handler(Looper.getMainLooper()).post {
+                                        thumbMessage = e.message ?: "Thumbnail generation failed."
+                                        isThumbGenerating = false
+                                    }
+                                } finally {
+                                    connection?.disconnect()
+                                }
+                            }
+                        }
+                    },
+                    enabled = !isThumbGenerating,
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Cyan,
+                        contentColor = Bg
+                    )
+                ) {
+                    if (isThumbGenerating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = Bg,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text("GENERATING...")
+                    } else {
+                        Text("✦  GENERATE THUMBNAIL", fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+
+                if (thumbBitmap != null) {
+                    Spacer(Modifier.height(18.dp))
+                    Text("THUMBNAIL PREVIEW", color = Cyan, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Image(
+                        bitmap = thumbBitmap!!.asImageBitmap(),
+                        contentDescription = "Generated Thumbnail",
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
+                        contentScale = ContentScale.Fit
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            val bitmap = thumbBitmap
+                            if (bitmap != null) {
+                                thread {
+                                    try {
+                                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                                            throw Exception("Gallery saving currently supports Android 10 and above.")
+                                        }
+
+                                        val values = ContentValues().apply {
+                                            put(MediaStore.Images.Media.DISPLAY_NAME,
+                                                "CosmicHindi_${System.currentTimeMillis()}.jpg")
+                                            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                                            put(MediaStore.Images.Media.RELATIVE_PATH,
+                                                Environment.DIRECTORY_PICTURES + "/Cosmic Hindi Studio")
+                                            put(MediaStore.Images.Media.IS_PENDING, 1)
+                                        }
+
+                                        val uri = context.contentResolver.insert(
+                                            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values
+                                        ) ?: throw Exception("Could not create image file.")
+
+                                        context.contentResolver.openOutputStream(uri)?.use {
+                                            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it)) {
+                                                throw Exception("Could not save thumbnail.")
+                                            }
+                                        } ?: throw Exception("Could not open image file.")
+
+                                        val done = ContentValues().apply {
+                                            put(MediaStore.Images.Media.IS_PENDING, 0)
+                                        }
+                                        context.contentResolver.update(uri, done, null, null)
+
+                                        Handler(Looper.getMainLooper()).post {
+                                            thumbMessage = "Thumbnail saved in Pictures/Cosmic Hindi Studio!"
+                                        }
+                                    } catch (e: Exception) {
+                                        Handler(Looper.getMainLooper()).post {
+                                            thumbMessage = e.message ?: "Could not save thumbnail."
+                                        }
+                                    }
+                                }
                             }
                         },
-                    color = Cyan,
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(
-                        "✦  GENERATE THUMBNAIL",
-                        color = Bg,
-                        fontWeight = FontWeight.ExtraBold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(17.dp)
-                    )
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                    ) {
+                        Text("SAVE THUMBNAIL", color = White, fontWeight = FontWeight.Bold)
+                    }
                 }
 
                 if (thumbMessage.isNotBlank()) {
