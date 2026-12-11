@@ -412,6 +412,7 @@ thumbRatio = if (videoType == "Shorts") "9:16" else "16:9"
 
 message = "Your script and thumbnail details are ready!"
 isGenerating = false
+                                        }
                                         } else {
                                             throw Exception("The AI returned an empty script.")
                                         }
