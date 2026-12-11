@@ -392,9 +392,26 @@ fun CosmicApp() {
                                         if (generated.isNotBlank()) {
                                             Handler(Looper.getMainLooper()).post {
                                                 script = generated
-                                                message = "Your script is ready!"
-                                                isGenerating = false
-                                            }
+
+thumbText = topic.trim().uppercase()
+
+thumbPrompt = """
+    Create a cinematic, professional YouTube thumbnail
+    about ${topic.trim()}.
+    Main script content:
+    ${generated.take(700)}
+    Show the most exciting and visually interesting
+    idea from this script. Use dramatic lighting,
+    detailed visuals and a clean composition.
+    Do not generate any text, letters or logos
+    inside the image.
+""".trimIndent()
+
+thumbMode = if (mode == "cosmic") "Cosmic Hindi" else "Creator Mode"
+thumbRatio = if (videoType == "Shorts") "9:16" else "16:9"
+
+message = "Your script and thumbnail details are ready!"
+isGenerating = false
                                         } else {
                                             throw Exception("The AI returned an empty script.")
                                         }
